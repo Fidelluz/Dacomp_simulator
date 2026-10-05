@@ -11,16 +11,16 @@
 
 ## Integrantes da dupla
 
-- **Aluno 1 - Nome**: <mark>`<preencher>`</mark>
-- **Aluno 1 - Cartão UFRGS**: <mark>`<preencher>`</mark>
+- **Aluno 1 - Nome**: Fidel Antônio Silva Luz
+- **Aluno 1 - Cartão UFRGS**: 00242315
 
-- **Aluno 2 - Nome**: <mark>`<preencher>`</mark>
-- **Aluno 2 - Cartão UFRGS**: <mark>`<preencher>`</mark>
+- **Aluno 2 - Nome**: Heitor Lima Pedroso
+- **Aluno 2 - Cartão UFRGS**: 00601416
 
 ## Detalhes do que será implementado
 
-- **Título do trabalho**: <mark>`<preencher>`</mark>
-- **Parágrafo curto descrevendo o que será implementado**: <mark>`<preencher>`</mark>
+- **Título do trabalho**: Dacomp Simuator
+- **Parágrafo curto descrevendo o que será implementado**: Simulador de sinuca 3d, contendo modos de jogo normal, desafios, simulação de de jogadas verticais popularmente "cabritos" e efeitos de giro e replay
 
 ## Especificação visual
 
@@ -40,6 +40,8 @@
 >   permissão de acesso ao vídeo através deste link.
 
 <mark>`<preencher>`</mark>
+https://youtu.be/hc0FrxQ3W7Q ideia para o modo desafio
+https://www.instagram.com/reel/DdquiooNBpU/?stkn=MTduc3Q1d2o2eWtpaw== 
 
 ### Vídeo - Timestamp
 
