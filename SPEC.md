@@ -22,6 +22,10 @@
 - **Título do trabalho**: Dacomp Simuator
 - **Parágrafo curto descrevendo o que será implementado**: Simulador de sinuca 3d, contendo modos de jogo normal, desafios, simulação de de jogadas verticais popularmente "cabritos" e efeitos de giro e replay
 
+> Comentário Professor: Descrevam as regras do modo normal e do modo desafio para deixar claro qual será o objetivo e qual lógica não trivial será implementada.
+
+> Comentário Professor: Os "efeitos de giro" precisam ser detalhados. Especifiquem como a velocidade angular da bola, o atrito com a mesa e o efeito do giro sobre sua trajetória serão modelados.
+
 ## Especificação visual
 
 ### Vídeo - Link
@@ -83,9 +87,13 @@ https://www.instagram.com/reel/DdquiooNBpU/?stkn=MTduc3Q1d2o2eWtpaw==
 
 ![Imagem 3](images/spec/image3.jpg)
 
+> Comentário Professor: O `SPEC.md` está incompleto. Escolham claramente qual será o vídeo de referência principal, indiquem um intervalo de aproximadamente 30 segundos e adicionem as três imagens de referência com suas respectivas descrições. Os vídeos escolhidos não estão bons. Escolham outro mais completo e com mais detalhes visuais.
+
 ## Especificação textual
 
 Para cada um dos requisitos abaixo (detalhados no [Enunciado do Trabalho final - Moodle](https://moodle.ufrgs.br/mod/assign/view.php?id=6302370)), escreva um parágrafo **curto** explicando como este requisito será atendido, apontando itens específicos do vídeo/imagens que você incluiu acima que atendem estes requisitos.
+
+> Comentário Professor: Preencham todas as seções de requisitos técnicos antes da revisão. Atualmente malhas, transformações, câmeras, instâncias, colisões, iluminação, texturas, Bézier, animações baseadas no tempo e funcionalidade extra não estão especificadas.
 
 ### Malhas poligonais complexas
 <mark>`<preencher>`</mark>
@@ -102,17 +110,23 @@ Para cada um dos requisitos abaixo (detalhados no [Enunciado do Trabalho final -
 ### Testes de intersecção
 <mark>`<preencher>`</mark>
 
+> Comentário Professor: Como a proposta inclui jogadas verticais, expliquem como será feita a física tridimensional das bolas. Esse tipo de jogada exige considerar deslocamento vertical, gravidade e colisões tridimensionais, e não apenas movimentação no plano da mesa.
+
 ### Modelos de Iluminação em todos os objetos
 <mark>`<preencher>`</mark>
 
 ### Mapeamento de texturas em todos os objetos
 <mark>`<preencher>`</mark>
 
+> Comentário Professor: A rotação visual das bolas deve ser consistente com sua translação, evitando que as texturas aparentem deslizar sobre a superfície durante o rolamento. As bolas devem ter texturas com números.
+
 ### Movimentação com curva Bézier cúbica
 <mark>`<preencher>`</mark>
 
 ### Animações baseadas no tempo ($\Delta t$)
 <mark>`<preencher>`</mark>
+
+> Comentário Professor: Toda a física das bolas deve ser baseada no tempo, incluindo translação, rotação, gravidade, atrito e demais efeitos previstos.
 
 ### Funcionalidade extra obrigatória
 
@@ -123,6 +137,8 @@ Para cada um dos requisitos abaixo (detalhados no [Enunciado do Trabalho final -
 >   `README.md` da entrega final.
 
 <mark>`<preencher>`</mark>
+
+> Comentário Professor: Surigo que implementem sombra das bolinhas na mesa como funcionalidade extra, para que o jogo 3D tenha a sensação correta de profundidade e posição das bolas.
 
 ## Limitações esperadas
 
