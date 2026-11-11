@@ -7,15 +7,6 @@
 //
 //     CÓDIGO BASE PARA O TRABALHO FINAL
 //
-
-// Arquivos "headers" padrões de C podem ser incluídos em um
-// programa C++, sendo necessário somente adicionar o caractere
-// "c" antes de seu nome, e remover o sufixo ".h". Exemplo:
-//    #include <stdio.h> // Em C
-//  vira
-//    #include <cstdio> // Em C++
-//
-// FONTE: Estrutura base adaptada do repositório oficial cgvis-base-trabalho-final (INF01047 - UFRGS)
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
@@ -41,7 +32,6 @@
 #include "utils.h"
 #include "matrices.h"
 #include "collisions.h"
-
 struct ObjModel
 {
     tinyobj::attrib_t                 attrib;
@@ -166,6 +156,142 @@ glm::mat4 Matrix_PlanarShadow(const glm::vec4& light_pos, float plane_y)
         0.0f, -1.0f,        0.0f,         light_pos.y
     );
 }
+// Gera malhas poligonais de Cubo ("the_cube") e Cilindro ("the_cylinder") para construir a mesa retangular, caçapas e tacos
+void BuildProceduralMeshes()
+{
+    // 1. CUBO UNITÁRIO [-1, 1]^3 com normais ortogonais exatas por face (36 vértices)
+    {
+        GLuint vao;
+        glGenVertexArrays(1, &vao);
+        glBindVertexArray(vao);
+
+        std::vector<float> pos;
+        std::vector<float> norm;
+        std::vector<GLuint> idx;
+
+        struct Face { glm::vec3 n; glm::vec3 v[4]; };
+        Face faces[6] = {
+            { { 0, 0, 1}, { {-1,-1, 1}, { 1,-1, 1}, { 1, 1, 1}, {-1, 1, 1} } }, // Frente
+            { { 0, 0,-1}, { { 1,-1,-1}, {-1,-1,-1}, {-1, 1,-1}, { 1, 1,-1} } }, // Trás
+            { { 0, 1, 0}, { {-1, 1, 1}, { 1, 1, 1}, { 1, 1,-1}, {-1, 1,-1} } }, // Topo
+            { { 0,-1, 0}, { {-1,-1,-1}, { 1,-1,-1}, { 1,-1, 1}, {-1,-1, 1} } }, // Base
+            { { 1, 0, 0}, { { 1,-1, 1}, { 1,-1,-1}, { 1, 1,-1}, { 1, 1, 1} } }, // Direita
+            { {-1, 0, 0}, { {-1,-1,-1}, {-1,-1, 1}, {-1, 1, 1}, {-1, 1,-1} } }  // Esquerda
+        };
+
+        for (int f = 0; f < 6; ++f) {
+            GLuint base = (GLuint)(pos.size() / 4);
+            for (int v = 0; v < 4; ++v) {
+                pos.push_back(faces[f].v[v].x);
+                pos.push_back(faces[f].v[v].y);
+                pos.push_back(faces[f].v[v].z);
+                pos.push_back(1.0f);
+
+                norm.push_back(faces[f].n.x);
+                norm.push_back(faces[f].n.y);
+                norm.push_back(faces[f].n.z);
+                norm.push_back(0.0f);
+            }
+            idx.push_back(base + 0); idx.push_back(base + 1); idx.push_back(base + 2);
+            idx.push_back(base + 0); idx.push_back(base + 2); idx.push_back(base + 3);
+        }
+
+        GLuint vbo_pos, vbo_norm, ebo;
+        glGenBuffers(1, &vbo_pos);
+        glBindBuffer(GL_ARRAY_BUFFER, vbo_pos);
+        glBufferData(GL_ARRAY_BUFFER, pos.size() * sizeof(float), pos.data(), GL_STATIC_DRAW);
+        glVertexAttribPointer(0, 4, GL_FLOAT, GL_FALSE, 0, 0);
+        glEnableVertexAttribArray(0);
+
+        glGenBuffers(1, &vbo_norm);
+        glBindBuffer(GL_ARRAY_BUFFER, vbo_norm);
+        glBufferData(GL_ARRAY_BUFFER, norm.size() * sizeof(float), norm.data(), GL_STATIC_DRAW);
+        glVertexAttribPointer(1, 4, GL_FLOAT, GL_FALSE, 0, 0);
+        glEnableVertexAttribArray(1);
+
+        glGenBuffers(1, &ebo);
+        glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, ebo);
+        glBufferData(GL_ELEMENT_ARRAY_BUFFER, idx.size() * sizeof(GLuint), idx.data(), GL_STATIC_DRAW);
+        glBindVertexArray(0);
+
+        SceneObject cube_obj;
+        cube_obj.name = "the_cube";
+        cube_obj.first_index = 0;
+        cube_obj.num_indices = idx.size();
+        cube_obj.rendering_mode = GL_TRIANGLES;
+        cube_obj.vertex_array_object_id = vao;
+        cube_obj.bbox_min = glm::vec3(-1.0f);
+        cube_obj.bbox_max = glm::vec3( 1.0f);
+        g_VirtualScene["the_cube"] = cube_obj;
+    }
+
+    // 2. CILINDRO UNITÁRIO (Raio 1 em XZ, Altura Y em [-1, 1]) para as caçapas encrustadas e o taco
+    {
+        GLuint vao;
+        glGenVertexArrays(1, &vao);
+        glBindVertexArray(vao);
+
+        std::vector<float> pos;
+        std::vector<float> norm;
+        std::vector<GLuint> idx;
+        const int slices = 32;
+
+        // Parede lateral cilíndrica + tampas
+        for (int i = 0; i <= slices; ++i) {
+            float ang = (2.0f * 3.14159265f * i) / slices;
+            float c = std::cos(ang), s = std::sin(ang);
+            // Vértice inferior e superior da lateral
+            pos.insert(pos.end(), { c, -1.0f, s, 1.0f,  c, 1.0f, s, 1.0f });
+            norm.insert(norm.end(), { c, 0.0f, s, 0.0f, c, 0.0f, s, 0.0f });
+        }
+        for (int i = 0; i < slices; ++i) {
+            GLuint b = i * 2;
+            idx.insert(idx.end(), { b, b+2, b+3,  b, b+3, b+1 });
+        }
+
+        // Tampa superior (Y = 1)
+        GLuint top_center = (GLuint)(pos.size() / 4);
+        pos.insert(pos.end(), { 0.0f, 1.0f, 0.0f, 1.0f });
+        norm.insert(norm.end(), { 0.0f, 1.0f, 0.0f, 0.0f });
+        for (int i = 0; i <= slices; ++i) {
+            float ang = (2.0f * 3.14159265f * i) / slices;
+            pos.insert(pos.end(), { std::cos(ang), 1.0f, std::sin(ang), 1.0f });
+            norm.insert(norm.end(), { 0.0f, 1.0f, 0.0f, 0.0f });
+        }
+        for (int i = 0; i < slices; ++i) {
+            idx.insert(idx.end(), { top_center, top_center + 1 + i + 1, top_center + 1 + i });
+        }
+
+        GLuint vbo_pos, vbo_norm, ebo;
+        glGenBuffers(1, &vbo_pos);
+        glBindBuffer(GL_ARRAY_BUFFER, vbo_pos);
+        glBufferData(GL_ARRAY_BUFFER, pos.size() * sizeof(float), pos.data(), GL_STATIC_DRAW);
+        glVertexAttribPointer(0, 4, GL_FLOAT, GL_FALSE, 0, 0);
+        glEnableVertexAttribArray(0);
+
+        glGenBuffers(1, &vbo_norm);
+        glBindBuffer(GL_ARRAY_BUFFER, vbo_norm);
+        glBufferData(GL_ARRAY_BUFFER, norm.size() * sizeof(float), norm.data(), GL_STATIC_DRAW);
+        glVertexAttribPointer(1, 4, GL_FLOAT, GL_FALSE, 0, 0);
+        glEnableVertexAttribArray(1);
+
+        glGenBuffers(1, &ebo);
+        glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, ebo);
+        glBufferData(GL_ELEMENT_ARRAY_BUFFER, idx.size() * sizeof(GLuint), idx.data(), GL_STATIC_DRAW);
+        glBindVertexArray(0);
+
+        SceneObject cyl_obj;
+        cyl_obj.name = "the_cylinder";
+        cyl_obj.first_index = 0;
+        cyl_obj.num_indices = idx.size();
+        cyl_obj.rendering_mode = GL_TRIANGLES;
+        cyl_obj.vertex_array_object_id = vao;
+        cyl_obj.bbox_min = glm::vec3(-1.0f);
+        cyl_obj.bbox_max = glm::vec3( 1.0f);
+        g_VirtualScene["the_cylinder"] = cyl_obj;
+    }
+}
+
 
 int main(int argc, char* argv[])
 {
@@ -236,6 +362,7 @@ int main(int argc, char* argv[])
     ObjModel bunnymodel(bunny_path);
     ComputeNormals(&bunnymodel);
     BuildTrianglesAndAddToVirtualScene(&bunnymodel);
+    BuildProceduralMeshes();
 
     TextRendering_Init();
     glEnable(GL_DEPTH_TEST);
@@ -367,49 +494,102 @@ int main(int argc, char* argv[])
         glUniformMatrix4fv(g_view_uniform, 1, GL_FALSE, glm::value_ptr(view));
         glUniformMatrix4fv(g_projection_uniform, 1, GL_FALSE, glm::value_ptr(projection));
 
-        // 1. Desenha o Feltro Verde da Mesa (object_id = 1, Iluminação Gouraud)
-        glm::mat4 model = Matrix_Translate(0.0f, TABLE_SURFACE_Y, 0.0f)
-                        * Matrix_Scale(TABLE_HALF_WIDTH + 0.08f, 1.0f, TABLE_HALF_LENGTH + 0.08f);
+       // 1. Desenha o Tampo de Feltro Verde Retangular (object_id = 1)
+        glm::mat4 model = Matrix_Translate(0.0f, TABLE_SURFACE_Y - 0.02f, 0.0f)
+                        * Matrix_Scale(TABLE_HALF_WIDTH + 0.09f, 0.02f, TABLE_HALF_LENGTH + 0.09f);
         glUniformMatrix4fv(g_model_uniform, 1, GL_FALSE, glm::value_ptr(model));
         glUniform1i(g_object_id_uniform, 1);
-        DrawVirtualObject("the_plane");
+        DrawVirtualObject("the_cube");
 
-        // 2. Desenha as 4 Tabelas de Madeira da Mesa (object_id = 2)
-        glDisable(GL_CULL_FACE);
+        // 2. Desenha as 6 Tabelas Internas de Feltro Verde (com recortes para as 6 caçapas)
+        const float c_gap = POCKET_RADIUS * 1.15f;
+        const float s_gap = POCKET_RADIUS * 1.05f;
+        float side_seg_len = (TABLE_HALF_LENGTH - c_gap - s_gap) * 0.5f;
+        float side_seg_z   = s_gap + side_seg_len;
+        float end_seg_len  = TABLE_HALF_WIDTH - c_gap;
+
+        // 4 Segmentos de tabela nas laterais longas (Esquerda Superior/Inferior e Direita Superior/Inferior)
+        float x_rails[2] = { -TABLE_HALF_WIDTH - 0.03f, TABLE_HALF_WIDTH + 0.03f };
+        float z_rails[2] = { -side_seg_z, side_seg_z };
+        for (int ix = 0; ix < 2; ++ix) {
+            for (int iz = 0; iz < 2; ++iz) {
+                model = Matrix_Translate(x_rails[ix], 0.035f, z_rails[iz])
+                      * Matrix_Scale(0.03f, 0.035f, side_seg_len);
+                glUniformMatrix4fv(g_model_uniform, 1, GL_FALSE, glm::value_ptr(model));
+                DrawVirtualObject("the_cube");
+            }
+        }
+        // 2 Segmentos de tabela nas cabeceiras (Topo e Base)
+        model = Matrix_Translate(0.0f, 0.035f, -TABLE_HALF_LENGTH - 0.03f) * Matrix_Scale(end_seg_len, 0.035f, 0.03f);
+        glUniformMatrix4fv(g_model_uniform, 1, GL_FALSE, glm::value_ptr(model));
+        DrawVirtualObject("the_cube");
+
+        model = Matrix_Translate(0.0f, 0.035f, TABLE_HALF_LENGTH + 0.03f) * Matrix_Scale(end_seg_len, 0.035f, 0.03f);
+        glUniformMatrix4fv(g_model_uniform, 1, GL_FALSE, glm::value_ptr(model));
+        DrawVirtualObject("the_cube");
+
+        // 3. Desenha a Moldura Externa Retangular de Madeira Escura + Saia + 4 Pernas (object_id = 2)
         glUniform1i(g_object_id_uniform, 2);
-        // Tabela Esquerda e Direita
-        model = Matrix_Translate(-TABLE_HALF_WIDTH - 0.06f, 0.04f, 0.0f) * Matrix_Scale(0.06f, 0.06f, TABLE_HALF_LENGTH + 0.12f);
-        glUniformMatrix4fv(g_model_uniform, 1, GL_FALSE, glm::value_ptr(model));
-        DrawVirtualObject("the_sphere");
+        const float frame_w = 0.09f;
+        const float outer_x = TABLE_HALF_WIDTH + 0.06f + frame_w;
+        const float outer_z = TABLE_HALF_LENGTH + 0.06f + frame_w;
 
-        model = Matrix_Translate(TABLE_HALF_WIDTH + 0.06f, 0.04f, 0.0f) * Matrix_Scale(0.06f, 0.06f, TABLE_HALF_LENGTH + 0.12f);
+        // Bordas longas de madeira (Esquerda e Direita)
+        model = Matrix_Translate(-TABLE_HALF_WIDTH - 0.06f - frame_w * 0.5f, 0.04f, 0.0f) * Matrix_Scale(frame_w * 0.5f, 0.05f, outer_z);
         glUniformMatrix4fv(g_model_uniform, 1, GL_FALSE, glm::value_ptr(model));
-        DrawVirtualObject("the_sphere");
+        DrawVirtualObject("the_cube");
 
-        // Tabela Superior e Inferior
-        model = Matrix_Translate(0.0f, 0.04f, -TABLE_HALF_LENGTH - 0.06f) * Matrix_Scale(TABLE_HALF_WIDTH + 0.12f, 0.06f, 0.06f);
+        model = Matrix_Translate(TABLE_HALF_WIDTH + 0.06f + frame_w * 0.5f, 0.04f, 0.0f) * Matrix_Scale(frame_w * 0.5f, 0.05f, outer_z);
         glUniformMatrix4fv(g_model_uniform, 1, GL_FALSE, glm::value_ptr(model));
-        DrawVirtualObject("the_sphere");
+        DrawVirtualObject("the_cube");
 
-        model = Matrix_Translate(0.0f, 0.04f, TABLE_HALF_LENGTH + 0.06f) * Matrix_Scale(TABLE_HALF_WIDTH + 0.12f, 0.06f, 0.06f);
+        // Bordas curtas de madeira (Topo e Base)
+        model = Matrix_Translate(0.0f, 0.04f, -TABLE_HALF_LENGTH - 0.06f - frame_w * 0.5f) * Matrix_Scale(outer_x, 0.05f, frame_w * 0.5f);
         glUniformMatrix4fv(g_model_uniform, 1, GL_FALSE, glm::value_ptr(model));
-        DrawVirtualObject("the_sphere");
-        glEnable(GL_CULL_FACE);
+        DrawVirtualObject("the_cube");
 
-        // 3. Desenha as 6 Caçapas (object_id = 4)
-        glUniform1i(g_object_id_uniform, 4);
-        const float px = TABLE_HALF_WIDTH - 0.02f;
-        const float pz = TABLE_HALF_LENGTH - 0.02f;
-        const float pockets[6][2] = { {-px,-pz}, {px,-pz}, {-px,0.0f}, {px,0.0f}, {-px,pz}, {px,pz} };
-        for (int i = 0; i < 6; ++i)
-        {
-            model = Matrix_Translate(pockets[i][0], 0.002f, pockets[i][1])
-                  * Matrix_Scale(POCKET_RADIUS, 0.005f, POCKET_RADIUS);
-            glUniformMatrix4fv(g_model_uniform, 1, GL_FALSE, glm::value_ptr(model));
-            DrawVirtualObject("the_sphere");
+        model = Matrix_Translate(0.0f, 0.04f, TABLE_HALF_LENGTH + 0.06f + frame_w * 0.5f) * Matrix_Scale(outer_x, 0.05f, frame_w * 0.5f);
+        glUniformMatrix4fv(g_model_uniform, 1, GL_FALSE, glm::value_ptr(model));
+        DrawVirtualObject("the_cube");
+
+        // Caixa inferior (Saia da mesa) e 4 Pernas retangulares robustas (como na Imagem 1 do SPEC.md)
+        model = Matrix_Translate(0.0f, -0.18f, 0.0f) * Matrix_Scale(TABLE_HALF_WIDTH + 0.08f, 0.14f, TABLE_HALF_LENGTH + 0.08f);
+        glUniformMatrix4fv(g_model_uniform, 1, GL_FALSE, glm::value_ptr(model));
+        DrawVirtualObject("the_cube");
+
+        float leg_x[2] = { -TABLE_HALF_WIDTH * 0.75f, TABLE_HALF_WIDTH * 0.75f };
+        float leg_z[2] = { -TABLE_HALF_LENGTH * 0.75f, TABLE_HALF_LENGTH * 0.75f };
+        for (int lx = 0; lx < 2; ++lx) {
+            for (int lz = 0; lz < 2; ++lz) {
+                model = Matrix_Translate(leg_x[lx], -0.55f, leg_z[lz]) * Matrix_Scale(0.16f, 0.35f, 0.16f);
+                glUniformMatrix4fv(g_model_uniform, 1, GL_FALSE, glm::value_ptr(model));
+                DrawVirtualObject("the_cube");
+            }
         }
 
-        // 4. Desenha as 16 Bolas Instanciadas (object_id = 0) + Sombras Planares (object_id = 6)
+        // 4. Desenha as 6 Caçapas Cilíndricas Encrustadas + Acabamento Dourado nas Quinas
+        float pockets[6][2];
+        GetPocketPositions(pockets);
+        for (int i = 0; i < 6; ++i)
+        {
+            // Cavidade escura encrustada na borda (object_id = 4)
+            glUniform1i(g_object_id_uniform, 4);
+            model = Matrix_Translate(pockets[i][0], 0.005f, pockets[i][1])
+                  * Matrix_Scale(POCKET_RADIUS, 0.042f, POCKET_RADIUS);
+            glUniformMatrix4fv(g_model_uniform, 1, GL_FALSE, glm::value_ptr(model));
+            DrawVirtualObject("the_cylinder");
+
+            // Protetor metálico dourado na borda externa da caçapa (object_id = 7, como na Imagem 1)
+            glUniform1i(g_object_id_uniform, 7);
+            float placa_x = pockets[i][0] + ((pockets[i][0] < 0) ? -0.045f : 0.045f);
+            float placa_z = pockets[i][1] + ((pockets[i][1] < -0.5f) ? -0.045f : ((pockets[i][1] > 0.5f) ? 0.045f : 0.0f));
+            model = Matrix_Translate(placa_x, 0.055f, placa_z)
+                  * Matrix_Scale(0.095f, 0.040f, 0.095f);
+            glUniformMatrix4fv(g_model_uniform, 1, GL_FALSE, glm::value_ptr(model));
+            DrawVirtualObject("the_cube");
+        }
+
+        // 5. Desenha as 16 Bolas Instanciadas (object_id = 0) + Sombras Planares (object_id = 6)
         glm::vec4 light_pos(0.0f, 2.8f, 0.0f, 1.0f);
         glm::mat4 shadow_proj = Matrix_PlanarShadow(light_pos, TABLE_SURFACE_Y + 0.0015f);
 
@@ -421,20 +601,22 @@ int main(int argc, char* argv[])
                                  * g_Balls[i].rotation
                                  * Matrix_Scale(BALL_RADIUS, BALL_RADIUS, BALL_RADIUS);
 
-            // Desenha a esfera da bola com iluminação Blinn-Phong
             glUniformMatrix4fv(g_model_uniform, 1, GL_FALSE, glm::value_ptr(ball_model));
             glUniform1i(g_object_id_uniform, 0);
             glUniform1i(g_ball_number_uniform, g_Balls[i].id);
             DrawVirtualObject("the_sphere");
 
-            // Funcionalidade Extra: Sombra Planar projetada no feltro (destaca a altura durante o "cabrito")
-            glm::mat4 shadow_model = shadow_proj * ball_model;
-            glUniformMatrix4fv(g_model_uniform, 1, GL_FALSE, glm::value_ptr(shadow_model));
-            glUniform1i(g_object_id_uniform, 6);
-            DrawVirtualObject("the_sphere");
+            // Só projeta sombra planar no feltro se a bola estiver acima do tampo da mesa
+            if (!g_Balls[i].falling_in_pocket && g_Balls[i].position.y >= TABLE_SURFACE_Y + BALL_RADIUS * 0.9f)
+            {
+                glm::mat4 shadow_model = shadow_proj * ball_model;
+                glUniformMatrix4fv(g_model_uniform, 1, GL_FALSE, glm::value_ptr(shadow_model));
+                glUniform1i(g_object_id_uniform, 6);
+                DrawVirtualObject("the_sphere");
+            }
         }
 
-        // 5. Desenha o Obstáculo do Modo Desafio (Coelho Dourado no centro da mesa)
+        // 6. Desenha o Obstáculo do Modo Desafio (Coelho Dourado no centro da mesa)
         if (g_ChallengeMode)
         {
             glm::mat4 bunny_model = Matrix_Translate(g_ObstaclePos.x, g_ObstaclePos.y, g_ObstaclePos.z)
@@ -444,7 +626,7 @@ int main(int argc, char* argv[])
             DrawVirtualObject("the_bunny");
         }
 
-        // 6. Desenha os Tacos de Sinuca (Instanciamento: 1 taco controlado pelo jogador + 1 decorativo)
+        // 7. Desenha os Tacos de Sinuca usando a malha cilíndrica ("the_cylinder")
         glUniform1i(g_object_id_uniform, 3);
         if (balls_stopped && g_Balls[0].active)
         {
@@ -454,17 +636,26 @@ int main(int argc, char* argv[])
                                 * Matrix_Rotate_Y(g_CameraTheta)
                                 * Matrix_Rotate_X(-g_CueElevation)
                                 * Matrix_Translate(0.0f, 0.0f, pullback)
-                                * Matrix_Scale(0.012f, 0.012f, 0.48f);
+                                * Matrix_Rotate_X(3.14159265f * 0.5f)
+                                * Matrix_Scale(0.011f, 0.48f, 0.011f);
             glUniformMatrix4fv(g_model_uniform, 1, GL_FALSE, glm::value_ptr(cue_model));
-            DrawVirtualObject("the_sphere");
+            DrawVirtualObject("the_cylinder");
         }
 
-        // Segundo taco decorativo apoiado na borda da mesa (como na Imagem 1 do SPEC.md)
-        glm::mat4 deco_cue = Matrix_Translate(-0.4f, 0.09f, -1.8f)
-                           * Matrix_Rotate_Y(1.2f)
-                           * Matrix_Scale(0.012f, 0.012f, 0.48f);
+        // Segundo taco decorativo apoiado sobre a mesa
+        glm::mat4 deco_cue = Matrix_Translate(-0.35f, 0.085f, -1.55f)
+                           * Matrix_Rotate_Y(1.15f)
+                           * Matrix_Rotate_X(3.14159265f * 0.5f)
+                           * Matrix_Scale(0.011f, 0.48f, 0.011f);
         glUniformMatrix4fv(g_model_uniform, 1, GL_FALSE, glm::value_ptr(deco_cue));
-        DrawVirtualObject("the_sphere");
+        DrawVirtualObject("the_cylinder");
+
+        // Segundo taco decorativo apoiado na borda da mesa (como na Imagem 1 do SPEC.md)
+        // glm::mat4 deco_cue = Matrix_Translate(-0.4f, 0.09f, -1.8f)
+        //                   * Matrix_Rotate_Y(1.2f)
+        //                   * Matrix_Scale(0.012f, 0.012f, 0.48f);
+        // glUniformMatrix4fv(g_model_uniform, 1, GL_FALSE, glm::value_ptr(deco_cue));
+        //DrawVirtualObject("the_sphere");
 
         // HUD Informativo na tela
         char hud[256];
