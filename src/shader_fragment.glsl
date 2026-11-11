@@ -103,11 +103,17 @@ void main()
         kd = vec3(0.04, 0.04, 0.04);
         use_gouraud = true;
     }
-    else if (object_id == 5) {
+   else if (object_id == 5) {
         // OBSTÁCULO DO MODO DESAFIO (COELHO DE PORCELANA DOURADA)
         kd = vec3(0.85, 0.65, 0.15);
         ks = vec3(0.90);
         q = 80.0;
+    }
+    else if (object_id == 7) {
+        // ACABAMENTO DOURADO/LATÃO DAS CAÇAPAS (Como na Imagem 1 da especificação)
+        kd = vec3(0.88, 0.72, 0.22);
+        ks = vec3(0.92, 0.85, 0.55);
+        q = 64.0;
     }
 
     vec3 rgb;
