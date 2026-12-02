@@ -72,16 +72,19 @@ https://www.instagram.com/reel/DdquiooNBpU/?stkn=MTduc3Q1d2o2eWtpaw==
 
 - **Descrição**: Visão geral da mesa com o taco apontando para a próxima tacada, mostra a disposição das bolas num modo de jogo normal e as bolas paradas após a tacada inicial
 
+![Imagem 1](imagens/spec/image1.jpg)
 
 #### Imagem 2
 
 - **Descrição**: Visão da mesa antes da jogada inicial, a bola branca está sendo posicionada e as numeradas estão organizadas em losango
 
+![Imagem 2](imagens/spec/image2.jpg)
 
 #### Imagem 3
 
 - **Descrição**: Exemplo do modo desafio: Jogar a bola branca, acertando a bola especificada sem acertar as outras ou o taco que está na mesa
 
+![Imagem 3](imagens/spec/image3.jpg)
 
 ## Especificação textual
 
